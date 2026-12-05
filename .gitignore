@@ -1,0 +1,20 @@
+# Never commit data, videos, scores or secrets
+*.mp4
+*.avi
+*.mov
+*.wav
+*.npy
+*.npz
+*.pt
+*.pth
+*.csv
+*.zip
+*.html
+results/
+data/
+.kaggle/
+kaggle.json
+access_token
+.env
+__pycache__/
+.ipynb_checkpoints/
