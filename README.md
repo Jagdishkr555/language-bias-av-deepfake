@@ -10,6 +10,7 @@ The case study asks whether training-free audio-visual deepfake detectors raise 
 
 | File | What it does |
 |---|---|
+| `notebooks/mavos-hindi-english.ipynb` | First MAVOS-DD run on real English and Hindi clips; also records the source resolution and brightness of each clip, which `mitigation.py` uses. |
 | `notebooks/mavos-languages.ipynb` | Main experiment. Scores real MAVOS-DD clips in eight languages with all three detectors, computes false-positive rates per language with source-level bootstrap intervals, and fits the regression that controls for video format (resolution, portrait format, mouth size; standard errors clustered by source). |
 | `notebooks/avh-align-mavos.ipynb` | AVH-Align on real English and Hindi MAVOS-DD clips. |
 | `notebooks/compression-test.ipynb` | Re-encodes real clips to test whether compression explains the gap between languages. |
@@ -21,6 +22,33 @@ The case study asks whether training-free audio-visual deepfake detectors raise 
 | `notebooks/fakeavceleb-lid.ipynb` | Identifies the spoken language of the FakeAVCeleb clips with Whisper large-v3. |
 | `analysis/mitigation.py` | Compares simple threshold strategies (one English threshold, a pooled threshold, per-language thresholds) for English and Hindi over 500 random source splits. |
 | `analysis/fakeavceleb_subset.py` | Selects the FakeAVCeleb subset used in the notebooks. |
+| `analysis/fakeavceleb_listening_check.py` | Compares false alarms on the FakeAVCeleb clips that Whisper called non-English, after we listened to each one: confidently English vs accented English vs mixed vs fully non-English. Exact Clopper-Pearson intervals and Fisher tests. |
+
+## Run order
+
+Each notebook runs on its own on Kaggle and writes its outputs to `/kaggle/working/`. Download them into a local `results/` folder, in the sub-folder shown, before running the local scripts.
+
+| Step | Run | Writes (into `results/`) | Needed by |
+|---|---|---|---|
+| 1 | `mavos-hindi-english.ipynb` | `mavos/mavos_crop_log.csv` | `mitigation.py` |
+| 2 | `mavos-languages.ipynb` | `languages/lang_scored.csv`, `lang_results.csv`, `lang_regression.csv` | — |
+| 3 | `avh-align-mavos.ipynb` | `avh_mavos/avh_mavos_scored.csv` | `mitigation.py` |
+| 4 | `compression-test.ipynb` | `compression/comp_scored.csv`, `comp_fpr.csv` | — |
+| 5 | `wav2lip-fakes.ipynb`, `syncnet-check.ipynb`, `latentsync-fakes.ipynb` | pairs and scores of the generated fakes | — |
+| 6 | `avh-align-fakes.ipynb` | `avh_fakes/avh_fakes_scored.csv` | `mitigation.py` |
+| 7 | `python analysis/fakeavceleb_subset.py`, then `fakeavceleb-check.ipynb` and `fakeavceleb-lid.ipynb` | `fakeavceleb/fav_scored.csv`, `fav_lid.csv` | `fakeavceleb_listening_check.py` |
+| 8 | `python analysis/mitigation.py results` | `mitigation/*.csv` | — |
+| 9 | `python analysis/fakeavceleb_listening_check.py results` | printed report | — |
+
+The listening check also needs `fakeavceleb/listening_answers.csv`: one row per clip that Whisper called non-English, with `clip_id`, `whisper_guess`, `my_language` (our verdict after listening) and `note`.
+
+## Random seeds
+
+- MAVOS-DD clip sampling and the calibration/evaluation source split: `numpy.random.default_rng(0)`.
+- Source-level bootstrap intervals (2000 replicates) and the 500 random splits in `mitigation.py`: seed 1247.
+- FakeAVCeleb subset and clip bootstrap: seed 1247.
+
+For the MAVOS-DD false-positive rates and in `mitigation.py`, the threshold is set on one half of the English sources and evaluated on the other half, so calibration and evaluation never share a source. The FakeAVCeleb check comes from a single source, so there the threshold is set on all confidently English clips.
 
 ## What is not here
 
